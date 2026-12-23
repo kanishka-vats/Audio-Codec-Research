@@ -1,6 +1,6 @@
 import type { AdminKey, ListeningBlock } from '../shared/types.ts';
 import { api } from './api.ts';
-import { act, row, select, table } from './admin-ui.ts';
+import { act, flash, row, select, table } from './admin-ui.ts';
 import { h } from './dom.ts';
 
 export async function listeningPage(): Promise<Node[]> {
@@ -21,7 +21,16 @@ export async function listeningPage(): Promise<Node[]> {
   const importForm = h('form', {
     className: 'row',
     onsubmit: submit(async (data) => {
-      const result = await api<{ blocks: string[]; trials: number; warnings: string[] }>('/api/admin/listening/import', data);
+      const audio: Record<string, string> = {};
+      const chosen = data.getAll('audio') as File[];
+      for (const [i, file] of chosen.entries()) {
+        flash.textContent = `Uploading ${i + 1} of ${chosen.length}…`;
+        const upload = new FormData();
+        upload.set('file', file);
+        audio[file.name] = (await api<{ path: string }>('/api/admin/listening/audio', upload)).path;
+      }
+      const manifest = await (data.get('manifest') as File).text();
+      const result = await api<{ blocks: string[]; trials: number; warnings: string[] }>('/api/admin/listening/import', { manifest, audio });
       return [`Imported ${result.trials} trials in block(s) ${result.blocks.join(', ')}.`, ...result.warnings].join(' ');
     }),
   },

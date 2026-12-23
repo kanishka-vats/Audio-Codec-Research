@@ -4,3 +4,4 @@
 - Speaker recording flow, participant keys, admin key management, stimulus import.
 - Admin review of sessions and clips, overview, CSV and zip export, bulk download script.
 - Listening test: trial import, listener flow, self-exclusion, response export.
+- Deployed to Vercel.

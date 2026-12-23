@@ -1,2 +1,6 @@
 # Office lock files
 ~$*
+.vercel/
+
+.vercel
+.env*

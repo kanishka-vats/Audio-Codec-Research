@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export interface Asset {
@@ -19,10 +20,22 @@ export async function buildAssets(): Promise<Map<string, Asset>> {
   if (!result.success) throw new AggregateError(result.logs, 'Client build failed');
   const assets = new Map<string, Asset>();
   for (const output of result.outputs) {
-    assets.set(output.path.replace(/^\.\//, ''), { body: output, type: 'text/javascript; charset=utf-8' });
+    const name = output.path.replace(/^\.\//, '');
+    assets.set(name, { body: output, type: contentType(name) });
   }
-  for (const [name, type] of [['index.html', 'text/html'], ['admin.html', 'text/html'], ['styles.css', 'text/css']]) {
-    assets.set(name, { body: Bun.file(join(CLIENT, name)), type: `${type}; charset=utf-8` });
+  for (const name of ['index.html', 'admin.html', 'styles.css']) {
+    assets.set(name, { body: Bun.file(join(CLIENT, name)), type: contentType(name) });
   }
   return assets;
+}
+
+function contentType(name: string): string {
+  const type = name.endsWith('.html') ? 'text/html' : name.endsWith('.css') ? 'text/css' : 'text/javascript';
+  return `${type}; charset=utf-8`;
+}
+
+/** Reads a bundle that `buildAssets` output was written to. */
+export async function loadAssets(dir: string): Promise<Map<string, Asset>> {
+  const names = await readdir(dir);
+  return new Map(names.map((name) => [name, { body: Bun.file(join(dir, name)), type: contentType(name) }]));
 }

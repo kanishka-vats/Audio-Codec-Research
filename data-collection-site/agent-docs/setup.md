@@ -10,6 +10,17 @@
 ## Before sharing the site
 :warning: **Change `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env`.** The initial values were written into the project brief.
 
+## Vercel (current deployment)
+Production: https://hindi-speech-study.vercel.app (project `hindi-speech-study`, Hobby plan, region `dub1` next to the Supabase database).
+
+Deploy from the **repository root** (the project's Root Directory is `data-collection-site`, and the build copies `data/reading_orders.csv`):
+```
+vercel deploy --prod
+```
+- `consent_form.md` is uploaded from your computer at deploy time. **After editing it, deploy again.** A Git-triggered deployment would not have the file, so participants could not start; deploy with the CLI.
+- Environment variables are in Vercel's project settings (`vercel env ls`): the same names as `.env`, plus `TRUST_PROXY=1`. `PUBLIC_BASE_URL` is the production URL. `SESSION_SECRET` differs from the local one.
+- Stimulus re-import on the site reads the copy taken at the last deployment.
+
 ## Deployment notes
 - HTTPS is required: browsers give no microphone access over plain HTTP, except on `localhost`. Phones on your network therefore need an HTTPS tunnel or a real deployment.
 - Set `PUBLIC_BASE_URL` to the public origin (used in participant links).

@@ -1,0 +1,8 @@
+# Uploads by the Vercel CLI. consent_form.md is deliberately NOT listed: the site needs it.
+**/node_modules
+**/.env
+**/.env.*
+**/supabase_omp_prompt.md
+**/downloads
+**/~$*
+*.xlsx

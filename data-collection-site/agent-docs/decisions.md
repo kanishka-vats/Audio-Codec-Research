@@ -16,4 +16,8 @@
 - **Reaction time** runs from the end of the first play to the first tap; answers are disabled until then.
 - **Listeners are asked the same background questions as speakers**, including microphone, as the brief says.
 - **Progress counts exclude practice trials.**
+- **Vercel:** every request goes to one Bun function, so headers and auth are the same as locally. The build bundles the server into one file because Vercel's per-file TypeScript compile does not resolve `.ts` import paths.
+- **Listening audio uploads one file per request** (Vercel caps request bodies at 4.5 MB). A rejected manifest leaves those files in storage.
+- **Rate limits are per server instance.** On serverless there can be several, so the real limit can be higher than 5 per minute.
+- **Admin password on the deployed site:** the researcher chose to keep the initial one.
 - **Zip is streamed and uncompressed** (`fflate`): WAV barely compresses and only one clip is in memory at a time.

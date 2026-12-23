@@ -63,14 +63,29 @@ function parseManifest(text: string, keys: Map<string, KeyRow>, audioNames: Set<
 export function adminListeningRoutes({ db, files }: Deps) {
   const app = new Hono<Env>();
 
+  // One file per request keeps each under the request size limit of serverless hosts.
+  app.post('/listening/audio', async (c) => {
+    const file = (await c.req.formData()).get('file');
+    if (!(file instanceof File)) fail(400, 'Missing audio file');
+    let audio: Uint8Array;
+    try {
+      // Keep the samples, drop metadata chunks that could name the codec.
+      audio = canonicalWav(parseWav(new Uint8Array(await file.arrayBuffer())));
+    } catch (error) {
+      fail(422, `${file.name}: ${(error as Error).message}`);
+    }
+    // Random names: nothing about the storage path depends on the content.
+    const path = `listening/${crypto.randomUUID()}.wav`;
+    await files.write(path, audio);
+    return c.json({ path });
+  });
+
   app.post('/listening/import', async (c) => {
-    const form = await c.req.formData();
-    const manifest = form.get('manifest');
-    if (!(manifest instanceof File)) fail(400, 'Choose a manifest CSV');
-    const uploads = new Map<string, File>();
-    for (const entry of form.getAll('audio')) if (entry instanceof File) uploads.set(entry.name, entry);
+    const body = await jsonBody(c);
+    if (typeof body.manifest !== 'string') fail(400, 'Choose a manifest CSV');
+    const uploads = new Map(Object.entries((body.audio ?? {}) as Record<string, unknown>));
     const keys = await db.select('participant_keys');
-    const rows = parseManifest(await manifest.text(), new Map(keys.map((k) => [k.id, k])), new Set(uploads.keys()));
+    const rows = parseManifest(body.manifest, new Map(keys.map((k) => [k.id, k])), new Set(uploads.keys()));
     const blocks = [...new Set(rows.map((r) => r.block_id))];
 
     const listeners = keys.filter((k) => k.role === 'listener' && blocks.includes(k.block_id!));
@@ -81,25 +96,15 @@ export function adminListeningRoutes({ db, files }: Deps) {
         fail(409, `Nothing was imported: block ${key.block_id} would contain the voice of its listener "${key.label}".`);
     }
 
-    // Check every file before writing any of them.
-    const audio = new Map<string, Uint8Array>();
+    const paths = new Map<string, string>();
     const formats = new Set<string>();
     for (const name of new Set(rows.map((r) => r.audio_file))) {
-      try {
-        const wav = parseWav(new Uint8Array(await uploads.get(name)!.arrayBuffer()));
-        formats.add(`${wav.sampleRate} Hz ${wav.bitDepth}-bit ${wav.channels} ch`);
-        // Keep the samples, drop metadata chunks that could name the codec.
-        audio.set(name, canonicalWav(wav));
-      } catch (error) {
-        fail(422, `${name}: ${(error as Error).message}`);
-      }
-    }
-    // Random names: nothing about the storage path depends on the content.
-    const paths = new Map<string, string>();
-    for (const [name, bytes] of audio) {
-      const path = `listening/${crypto.randomUUID()}.wav`;
-      await files.write(path, bytes);
-      paths.set(name, path);
+      const path = uploads.get(name);
+      const stored = typeof path === 'string' && /^listening\/[0-9a-f-]{36}\.wav$/.test(path) ? await files.read(path) : null;
+      if (!stored) fail(422, `${name}: the audio has not been uploaded`);
+      const wav = parseWav(stored);
+      formats.add(`${wav.sampleRate} Hz ${wav.bitDepth}-bit ${wav.channels} ch`);
+      paths.set(name, path as string);
     }
     await db.delete('listening_trials', { block_id: blocks });
     await db.insert('listening_trials', rows.map(({ audio_file, ...r }) => ({ ...r, audio_path: paths.get(audio_file)! })));

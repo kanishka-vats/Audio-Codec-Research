@@ -8,7 +8,7 @@
 | Shared | `src/shared/` | WAV, audio checks, CSV, stimulus validation, key format |
 | Data | Supabase Postgres + private bucket `audio` | RLS on, no policies: only the server's secret key can read or write |
 
-The client is bundled in memory by `Bun.build` when the server starts (`src/server/bundle.ts`).
+Locally the client is bundled in memory by `Bun.build` when the server starts (`src/server/bundle.ts`). On Vercel, `scripts/build.ts` writes the client to `dist/` and the server to `dist-server/`; `api/index.js` runs it, and `vercel.json` rewrites every request there.
 
 The server reaches data only through the `Db` and `Files` interfaces (`src/server/db.ts`). `supabase.ts` is the production implementation; `test/memory-backend.ts` is used by tests and the dev server.
 

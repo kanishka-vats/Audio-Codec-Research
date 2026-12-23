@@ -15,13 +15,17 @@ function wavWithTag(tag: string): Uint8Array {
   return out;
 }
 
-function form(source: string, block = 'B1') {
+/** Uploads five files one by one, then the manifest, as the admin page does. */
+async function importBlock(h: ReturnType<typeof harness>, admin: string, source: string, block = 'B1') {
   const rows = [1, 2, 3, 4, 5].map((n) =>
     [block, n, `${CONDITION}_${n}.wav`, 'कोना', 'खोना', n % 2 ? 'plain' : 'aspirated', n <= 3, n === 5, CONDITION, source, 'T03a'].join(','));
-  const data = new FormData();
-  data.set('manifest', new File([[HEADER, ...rows].join('\n')], 'manifest.csv'));
-  for (let n = 1; n <= 5; n++) data.append('audio', new File([wavWithTag(`${CONDITION}!!`).slice()], `${CONDITION}_${n}.wav`));
-  return data;
+  const audio: Record<string, string> = {};
+  for (let n = 1; n <= 5; n++) {
+    const data = new FormData();
+    data.set('file', new File([wavWithTag(`${CONDITION}!!`).slice()], `${CONDITION}_${n}.wav`));
+    audio[`${CONDITION}_${n}.wav`] = (await h.request('/api/admin/listening/audio', admin, data)).json.path;
+  }
+  return h.request('/api/admin/listening/import', admin, { manifest: [HEADER, ...rows].join('\n'), audio });
 }
 
 async function setup() {
@@ -29,19 +33,20 @@ async function setup() {
   const admin = await h.admin();
   await h.request('/api/admin/stimuli/import', admin, {});
   const [speaker, other] = await h.createKeys(admin, { role: 'speaker', list: 'pilot', count: 2 });
-  const imported = await h.request('/api/admin/listening/import', admin, form(speaker.id));
+  const imported = await importBlock(h, admin, speaker.id);
   expect(imported.json).toMatchObject({ trials: 5, warnings: [] });
   return { ...h, adminCookie: admin, speaker, other };
 }
 
 describe('listening', () => {
   test('a listener cannot be given their own voice', async () => {
-    const { request, adminCookie, speaker, other } = await setup();
+    const h = await setup();
+    const { request, adminCookie, speaker, other } = h;
     const make = (self: string) => request('/api/admin/keys', adminCookie, { role: 'listener', blockId: 'B1', selfSpeakerKeyId: self });
     expect((await make(speaker.id)).status).toBe(409);
     expect((await make(other.id)).status).toBe(200);
     // Re-importing may not slip the listener's voice into their block either.
-    expect((await request('/api/admin/listening/import', adminCookie, form(other.id))).status).toBe(409);
+    expect((await importBlock(h, adminCookie, other.id)).status).toBe(409);
   });
 
   test('a block runs without revealing condition or answer, and exports with both', async () => {
@@ -105,8 +110,7 @@ describe('listening', () => {
 
   test('a manifest with problems imports nothing', async () => {
     const h = await setup();
-    const bad = form('not-a-key', 'B2');
-    const response = await h.request('/api/admin/listening/import', h.adminCookie, bad);
+    const response = await importBlock(h, h.adminCookie, 'not-a-key', 'B2');
     expect(response.status).toBe(422);
     expect(response.json.error).toContain('unknown source_speaker_key_id');
     expect(await h.db.select('listening_trials', { block_id: 'B2' })).toEqual([]);
