@@ -15,10 +15,13 @@ WAV encoder, take checks, key generator (10,000 keys), order rotation, stimulus 
 | Reload mid-session resumes at the right sentence | pass |
 | Storage unreachable for 3 sentences, reload, restore | pass: 1 of 4 while blocked, 4 of 4 after |
 | Completed / revoked keys refused | pass (test) |
-| Live Supabase | **not tested**: schema not applied yet |
+| Live Supabase | see below |
 
 ## Phase 2 results, 2026-12-23
-`bun test`: 27 pass (review, re-record, overview, CSVs, zip contents, export auth). Browser (installed Chrome, in-memory backend): session list and detail, waveform, playback, status change, overview: pass. `scripts/download_all.ts` against live Storage: **not tested** (schema not applied).
+`bun test`: 27 pass (review, re-record, overview, CSVs, zip contents, export auth). Browser (installed Chrome, in-memory backend): session list and detail, waveform, playback, status change, overview: pass. 
+
+## Live Supabase smoke test, 2026-12-23
+Migration `init` applied through the Supabase MCP with the researcher's approval: 7 tables with RLS and no policies, private bucket `audio`. Against the live project (installed Chrome, test consent fixture): import of 240 stimulus rows, re-import unchanged, key creation, signed uploads of 3 clips, server-side WAV parsing, reload, signed playback URL, session zip, clip CSV, revoke, listening manifest import, `scripts/download_all.ts` (second run skips existing files): pass.
 
 ## Phase 3 results, 2026-12-23
 `bun test`: 31 pass (self-exclusion, nothing about condition or answer in listener responses, stripped audio metadata, one answer per trial, manifest rejection, export). Browser (installed Chrome at 390x740 with touch emulation): import of dummy audio through the admin page, listener key, consent, headphone check, 3 practice and 2 test trials, completion, export: pass. **A real phone has not been tried.**
