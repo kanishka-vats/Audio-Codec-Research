@@ -8,6 +8,7 @@ function landing(message = '') {
   const input = h('input', { name: 'key', required: true, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXX-XXXX-XX' });
   const error = h('p', { className: 'error', role: 'alert' }, message);
   show(
+    h('nav', { className: 'top' }, h('a', { href: '/admin' }, 'Admin')),
     h('h1', {}, 'Hindi speech study'),
     h('p', {}, 'Enter the key the researcher sent you. / अपनी कुंजी लिखें।'),
     h('form', {

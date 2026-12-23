@@ -37,6 +37,7 @@ th, td { border: 1px solid #ddd; padding: .3rem .5rem; text-align: left; vertica
 td:empty { border: 0; padding: 0; }
 .scroll { overflow-x: auto; }
 nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+nav.top { justify-content: flex-end; }
 .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: flex-end; }
 .row label { display: flex; flex-direction: column; }
 .row > button { width: auto; margin: 0; }
