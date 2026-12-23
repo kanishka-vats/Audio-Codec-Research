@@ -85,6 +85,52 @@ export interface AdminKey {
   sessionId: string | null;
 }
 
+export interface AdminSession {
+  id: string;
+  keyId: string;
+  role: Role;
+  label: string;
+  list: ListName | null;
+  order: number | null;
+  blockId: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  sampleRate: number | null;
+  flags: string[];
+  flaggedClips: number;
+}
+
+export interface AdminClip {
+  id: string;
+  item: string;
+  position: number;
+  sentence: string;
+  url: string;
+  sampleRate: number;
+  durationMs: number;
+  peakDbfs: number;
+  takeCount: number;
+  flags: string[];
+  status: ClipStatus;
+  note: string;
+}
+
+export interface AdminSessionDetail extends AdminSession {
+  consent: Record<string, { agreed: boolean; at: string }>;
+  consentVersion: string;
+  background: Record<string, string> | null;
+  clips: AdminClip[];
+}
+
+export interface Overview {
+  completed: { list: ListName; orders: number[] }[];
+  clips: number;
+  flagged: number;
+  rejected: number;
+  sessionsBelow48k: number;
+  sessionsProcessingOn: number;
+}
+
 export interface ParticipantState {
   role: Role;
   consent: ConsentInfo | null;

@@ -26,6 +26,20 @@ interface Take {
   flags: TakeFlag[];
 }
 
+/** The session must record what the browser did, so keep trying while the network is down. */
+async function reportCapture(body: object) {
+  for (;;) {
+    try {
+      await api('/api/p/capture', body);
+      return;
+    } catch (error) {
+      // The server answered and refused (revoked, completed): retrying cannot help.
+      if (error instanceof ApiError && error.status < 500) return console.error(error);
+      await sleep(3000);
+    }
+  }
+}
+
 /** Owns the microphone, the upload queue and the on-screen indicators. */
 class Studio {
   recorder: Recorder | null = null;
@@ -69,9 +83,7 @@ class Studio {
       this.meter.classList.toggle('hot', peak >= 0.94);
     };
     this.recorder = recorder;
-    await api('/api/p/capture', {
-      settings: recorder.settings, contextRate: recorder.sampleRate, captureMethod: recorder.method,
-    });
+    void reportCapture({ settings: recorder.settings, contextRate: recorder.sampleRate, captureMethod: recorder.method });
     return recorder;
   }
 

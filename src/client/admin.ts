@@ -1,35 +1,20 @@
-import { LISTS, type AdminKey } from '../shared/types.ts';
+import { LISTS, type AdminKey, type AdminSessionDetail } from '../shared/types.ts';
 import type { Stimulus } from '../shared/stimuli.ts';
+import { overviewPage, sessionPage, sessionsPage } from './admin-sessions.ts';
+import { act, flash, select, table, when, type Page } from './admin-ui.ts';
 import { api, ApiError } from './api.ts';
 import { h, show } from './dom.ts';
 
-const PAGES: Record<string, { title: string; render: (arg: string) => Promise<Node[]> }> = {
+const PAGES: Record<string, Page> = {
+  overview: { title: 'Overview', render: overviewPage },
   keys: { title: 'Keys', render: keysPage },
+  sessions: { title: 'Sessions', render: sessionsPage },
+  session: { title: '', render: sessionPage },
   stimuli: { title: 'Stimuli', render: stimuliPage },
 };
 
-const flash = h('p', { className: 'status', role: 'status' });
-
-/** Runs an admin action and reports its outcome. */
-async function act(action: () => Promise<string | void>) {
-  flash.textContent = '';
-  try {
-    flash.textContent = (await action()) ?? '';
-  } catch (error) {
-    flash.textContent = (error as Error).message;
-  }
-}
-
 const copy = (label: string, text: string) =>
   h('button', { className: 'small', onclick: () => void act(async () => { await navigator.clipboard.writeText(text); return `Copied ${label}`; }) }, `Copy ${label}`);
-
-const select = (name: string, options: (string | [string, string])[]) =>
-  h('select', { name }, ...options.map((o) => (typeof o === 'string' ? h('option', { value: o }, o) : h('option', { value: o[0] }, o[1]))));
-
-const table = (headings: string[], rows: Node[]) =>
-  h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ...headings.map((t) => h('th', {}, t)))), h('tbody', {}, ...rows)));
-
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '–');
 
 function createKeyForm(): HTMLFormElement {
   return h('form', {
@@ -56,7 +41,10 @@ async function rerecordPanel(key: AdminKey, panel: HTMLElement) {
   if (panel.childElementCount) return panel.replaceChildren();
   const stimuli = await api<Stimulus[]>('/api/admin/stimuli');
   const rows = stimuli.filter((s) => s.list === key.list && s.order_no === key.order);
-  const boxes = rows.map((s) => h('input', { type: 'checkbox', value: s.item }));
+  // Clips already marked as a problem start out ticked.
+  const clips = key.sessionId ? (await api<AdminSessionDetail>(`/api/admin/sessions/${key.sessionId}`)).clips : [];
+  const bad = new Set(clips.filter((c) => c.status === 'flagged' || c.status === 'rejected').map((c) => c.item));
+  const boxes = rows.map((s) => h('input', { type: 'checkbox', value: s.item, checked: bad.has(s.item) }));
   panel.replaceChildren(
     h('p', {}, 'Items to record again:'),
     h('div', { className: 'items' }, ...rows.map((s, i) => h('label', {}, boxes[i], ` ${s.position}. ${s.item} ${s.word}`))),
@@ -80,7 +68,8 @@ async function keysPage(): Promise<Node[]> {
   const rows = keys.flatMap((key) => {
     const panel = h('td', { colSpan: 9 });
     const row = h('tr', {},
-      h('td', {}, h('input', { value: key.label, 'aria-label': 'Label', onchange: (e: Event) => void patch(key, { label: (e.target as HTMLInputElement).value }) })),
+      h('td', {}, h('input', { value: key.label, 'aria-label': 'Label', onchange: (e: Event) => void patch(key, { label: (e.target as HTMLInputElement).value }) }),
+        key.sessionId && h('a', { href: `#session/${key.sessionId}` }, ' session')),
       h('td', {}, h('code', {}, key.key), h('br'), copy('key', key.key), copy('link', key.link)),
       h('td', {}, key.role === 'speaker' ? `${key.list} · order ${key.order}` : `block ${key.blockId}`),
       h('td', { className: `status-${key.status.replace(' ', '-')}` }, key.status),

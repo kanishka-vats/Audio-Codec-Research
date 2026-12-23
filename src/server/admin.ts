@@ -4,6 +4,7 @@ import { parseStimuli, type Stimulus } from '../shared/stimuli.ts';
 import { LISTS, ROOM_TONE, type AdminKey, type ListName } from '../shared/types.ts';
 import { endSession, rateLimiter, safeEqual, sessionSubject, startSession } from './auth.ts';
 import { clientIp, fail, jsonBody, loadConsent, type Deps, type Env } from './context.ts';
+import { adminDataRoutes } from './admin-data.ts';
 import type { KeyRow } from './db.ts';
 import { audit, keyStatus, rootKeyId, sessionFlags } from './domain.ts';
 
@@ -189,5 +190,7 @@ export function adminRoutes(deps: Deps) {
     await audit(db, 'import_stimuli', config.stimuliPath, result);
     return c.json(result);
   });
+
+  app.route('/', adminDataRoutes(deps));
   return app;
 }

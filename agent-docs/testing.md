@@ -17,6 +17,9 @@ WAV encoder, take checks, key generator (10,000 keys), order rotation, stimulus 
 | Completed / revoked keys refused | pass (test) |
 | Live Supabase | **not tested**: schema not applied yet |
 
+## Phase 2 results, 2026-12-23
+`bun test`: 27 pass (review, re-record, overview, CSVs, zip contents, export auth). Browser (installed Chrome, in-memory backend): session list and detail, waveform, playback, status change, overview: pass. `scripts/download_all.ts` against live Storage: **not tested** (schema not applied).
+
 ## Manual device checklist (needs real devices and HTTPS)
 | Check | Android Chrome | iOS Safari | Desktop Chrome | Desktop Firefox |
 |---|---|---|---|---|

@@ -12,3 +12,4 @@
 - **The browser receives the whole sentence list** but shows one at a time, so recording continues without a network.
 - **Client code avoids ES2024 helpers** (`Promise.withResolvers`, `Map.groupBy`), missing on older iOS Safari.
 - **Room tone and mic check** are not rejected for being quiet.
+- **Zip is streamed and uncompressed** (`fflate`): WAV barely compresses and only one clip is in memory at a time.
