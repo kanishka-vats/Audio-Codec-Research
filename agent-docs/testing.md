@@ -1,0 +1,28 @@
+# Testing
+
+## Automated (`bun test`)
+WAV encoder, take checks, key generator (10,000 keys), order rotation, stimulus validation (real file and broken copies), API authorization, session flow, secrets and MediaRecorder absent from the bundle.
+
+## Phase 1 results, 2026-12-23
+`bun test`: 23 pass. Browser run: installed Chrome, headless, fake microphone, in-memory backend.
+
+| Check | Result |
+|---|---|
+| Import: 8 reading orders, pilot 28 / test 32 | pass (test) |
+| Admin login, create keys, rotation, re-record panel | pass |
+| Consent > about > mic check > room tone > 28 sentences > completion code | pass |
+| Processing flags stored and reported | pass (all off; fake mic at 44.1 kHz correctly reported as resampled) |
+| Reload mid-session resumes at the right sentence | pass |
+| Storage unreachable for 3 sentences, reload, restore | pass: 1 of 4 while blocked, 4 of 4 after |
+| Completed / revoked keys refused | pass (test) |
+| Live Supabase | **not tested**: schema not applied yet |
+
+## Manual device checklist (needs real devices and HTTPS)
+| Check | Android Chrome | iOS Safari | Desktop Chrome | Desktop Firefox |
+|---|---|---|---|---|
+| Mic permission and denial message | not tested | not tested | not tested | not tested |
+| Settings table shows processing off | not tested | not tested | not tested | not tested |
+| Playback sounds clean, start not cut | not tested | not tested | not tested | not tested |
+| Screen stays awake | not tested | not tested | not tested | not tested |
+| Lock screen or switch app, then continue | not tested | not tested | not tested | not tested |
+| Full session under 5 minutes | not tested | not tested | not tested | not tested |

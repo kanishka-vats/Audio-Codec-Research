@@ -1,0 +1,38 @@
+# Architecture
+
+## Components
+| Part | Location | Role |
+|---|---|---|
+| Server | `src/server/` (Bun + Hono) | All database and storage access, auth, validation |
+| Client | `src/client/` (vanilla TypeScript) | Participant flows, recorder, upload queue, admin UI |
+| Shared | `src/shared/` | WAV, audio checks, CSV, stimulus validation, key format |
+| Data | Supabase Postgres + private bucket `audio` | RLS on, no policies: only the server's secret key can read or write |
+
+The client is bundled in memory by `Bun.build` when the server starts (`src/server/bundle.ts`).
+
+The server reaches data only through the `Db` and `Files` interfaces (`src/server/db.ts`). `supabase.ts` is the production implementation; `test/memory-backend.ts` is used by tests and the dev server.
+
+## Secrets
+`.env` only, read by `src/server/index.ts`. The browser never gets a Supabase key; it gets signed URLs for single storage paths.
+
+## Sessions
+Cookies (`adm`, `pt`) are httpOnly, Secure, SameSite=Strict, HMAC-signed with `SESSION_SECRET`, valid 12 h. The signed payload names its kind, so a participant token cannot act as admin. A participant request never names a session: it is derived from the cookie's key, and a revoked key fails on every request.
+
+Participant links are `/k#KEY`. The fragment is not sent to the server; the page posts it to `/api/p/login` and removes it from the address bar.
+
+## Upload flow
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant T as Storage
+  B->>B: WAV into IndexedDB
+  B->>S: POST /api/p/uploads {item}
+  S-->>B: signed URL (or "saved")
+  B->>T: PUT WAV
+  B->>S: POST /api/p/recordings {item, takeCount, capture}
+  S->>T: read file, parse WAV, measure
+  S-->>B: ok
+  B->>B: delete from IndexedDB
+```
+Failures retry with backoff (1 s to 30 s) and when the browser comes back online. A session completes only when the server has every assigned item plus `ROOM_TONE`.

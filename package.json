@@ -1,0 +1,11 @@
+{
+  "name": "speech-collection-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/server/index.ts",
+    "dev": "bun --watch run src/server/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  }
+}
