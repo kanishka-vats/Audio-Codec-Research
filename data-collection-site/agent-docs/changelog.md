@@ -6,3 +6,4 @@
 - Listening test: trial import, listener flow, self-exclusion, response export.
 - Deployed to Vercel.
 - Admin link on the key-entry page.
+- Pilot test page (`/pilot`) linked from the navbar.

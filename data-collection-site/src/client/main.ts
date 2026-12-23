@@ -4,12 +4,17 @@ import { h, show } from './dom.ts';
 import { runListener } from './listener.ts';
 import { runSpeaker } from './speaker.ts';
 
+/** `/pilot` is the same key entry under its own name; the key decides the task. */
+const pilotPage = location.pathname === '/pilot';
+
 function landing(message = '') {
   const input = h('input', { name: 'key', required: true, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXX-XXXX-XX' });
   const error = h('p', { className: 'error', role: 'alert' }, message);
   show(
-    h('nav', { className: 'top' }, h('a', { href: '/admin' }, 'Admin')),
-    h('h1', {}, 'Hindi speech study'),
+    h('nav', { className: 'top' },
+      pilotPage ? h('a', { href: '/' }, 'Home') : h('a', { href: '/pilot' }, 'Pilot test'),
+      h('a', { href: '/admin' }, 'Admin')),
+    h('h1', {}, pilotPage ? 'Pilot test' : 'Hindi speech study'),
     h('p', {}, 'Enter the key the researcher sent you. / अपनी कुंजी लिखें।'),
     h('form', {
       onsubmit: async (event: Event) => {
@@ -34,7 +39,7 @@ async function start() {
 async function boot() {
   const key = location.hash.slice(1);
   // The key travels in the fragment (never sent to the server in a URL) and is removed at once.
-  if (location.pathname !== '/' || key) history.replaceState(null, '', '/');
+  if (location.pathname === '/k' || key) history.replaceState(null, '', '/');
   try {
     if (key) await api('/api/p/login', { key });
     await start();

@@ -12,6 +12,8 @@ On **Keys**: choose list, leave order on "next in rotation" (or pick one), set h
 - **Revoke** stops a key at once; **Un-revoke** restores it.
 - Label and notes save when you leave the field.
 
+Participants can also open **Pilot test** in the home page's navbar (`/pilot`) and type their key there.
+
 ## Monitoring
 The table shows status, progress, last activity and warnings ("processing on", "not 48 kHz", "resampled by browser", flagged clips).
 

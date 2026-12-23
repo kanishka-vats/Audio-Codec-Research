@@ -45,6 +45,7 @@ export function createApp(deps: Deps, assets: Map<string, Asset>, storageOrigin:
   };
   app.get('/', () => serve('index.html'));
   app.get('/k', () => serve('index.html'));
+  app.get('/pilot', () => serve('index.html'));
   app.get('/admin', () => serve('admin.html'));
   app.get('/assets/:name', (c) => serve(c.req.param('name')));
   return app;
