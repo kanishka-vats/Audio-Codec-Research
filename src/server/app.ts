@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { adminRoutes } from './admin.ts';
 import type { Asset } from './bundle.ts';
 import type { Deps, Env } from './context.ts';
+import { listenerRoutes } from './listening.ts';
 import { participantRoutes } from './participant.ts';
 
 export function createApp(deps: Deps, assets: Map<string, Asset>, storageOrigin: string) {
@@ -33,7 +34,9 @@ export function createApp(deps: Deps, assets: Map<string, Asset>, storageOrigin:
 
   // Audio goes straight to storage; only the admin's listening import sends large bodies here.
   app.use('/api/p/*', bodyLimit({ maxSize: 64 * 1024 }));
+  app.use('/api/l/*', bodyLimit({ maxSize: 64 * 1024 }));
   app.route('/api/p', participantRoutes(deps));
+  app.route('/api/l', listenerRoutes(deps));
   app.route('/api/admin', adminRoutes(deps));
 
   const serve = (name: string) => {

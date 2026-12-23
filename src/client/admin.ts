@@ -1,5 +1,6 @@
 import { LISTS, type AdminKey, type AdminSessionDetail } from '../shared/types.ts';
 import type { Stimulus } from '../shared/stimuli.ts';
+import { listeningPage } from './admin-listening.ts';
 import { overviewPage, sessionPage, sessionsPage } from './admin-sessions.ts';
 import { act, flash, select, table, when, type Page } from './admin-ui.ts';
 import { api, ApiError } from './api.ts';
@@ -11,6 +12,7 @@ const PAGES: Record<string, Page> = {
   sessions: { title: 'Sessions', render: sessionsPage },
   session: { title: '', render: sessionPage },
   stimuli: { title: 'Stimuli', render: stimuliPage },
+  listening: { title: 'Listening', render: listeningPage },
 };
 
 const copy = (label: string, text: string) =>
@@ -155,4 +157,6 @@ addEventListener('hashchange', () => {
   flash.textContent = '';
   void route();
 });
+// A page asks for this after changing data; unlike navigation it keeps the status line.
+addEventListener('redraw', () => void route());
 void route();

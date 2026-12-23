@@ -1,6 +1,7 @@
 import type { ParticipantState } from '../shared/types.ts';
 import { api, ApiError } from './api.ts';
 import { h, show } from './dom.ts';
+import { runListener } from './listener.ts';
 import { runSpeaker } from './speaker.ts';
 
 function landing(message = '') {
@@ -26,7 +27,7 @@ function landing(message = '') {
 
 async function start() {
   const state = await api<ParticipantState>('/api/p/state');
-  await runSpeaker(state);
+  await (state.role === 'speaker' ? runSpeaker(state) : runListener(state));
 }
 
 async function boot() {

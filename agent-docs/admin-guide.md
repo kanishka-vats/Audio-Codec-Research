@@ -26,5 +26,11 @@ The table shows status, progress, last activity and warnings ("processing on", "
 - **Audio zip**: all completed sessions, including superseded takes; its `clips.csv` says which are official. A single session's zip is on its page.
 - If a large zip fails: `bun run scripts/download_all.ts clips.csv downloads` (skips files already downloaded). It fetches the clips listed in the CSV.
 
+## Listening test
+1. **Listening** > Import: choose the manifest CSV and all its WAV files (format in [data-model](data-model.md)). One upload is limited to 128 MB: import large studies block by block. Convert every condition to the same sample rate and bit depth, or file format could give the condition away; the import warns if they differ.
+2. **New listener**: pick the block, and if this friend also recorded, pick who they are. The site refuses a block containing their own voice.
+3. Copy the link from **Keys**.
+4. **Export responses (CSV)** includes condition and correct answer. Keep it away from listeners.
+
 ## Re-recording
 **Re-record…** on a speaker key (flagged and rejected clips are already ticked), adjust the ticks, create. Send the new link. The speaker gives consent again, does the mic check and room sound, then reads only those sentences.

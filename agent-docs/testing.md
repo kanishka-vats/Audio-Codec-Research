@@ -20,6 +20,9 @@ WAV encoder, take checks, key generator (10,000 keys), order rotation, stimulus 
 ## Phase 2 results, 2026-12-23
 `bun test`: 27 pass (review, re-record, overview, CSVs, zip contents, export auth). Browser (installed Chrome, in-memory backend): session list and detail, waveform, playback, status change, overview: pass. `scripts/download_all.ts` against live Storage: **not tested** (schema not applied).
 
+## Phase 3 results, 2026-12-23
+`bun test`: 31 pass (self-exclusion, nothing about condition or answer in listener responses, stripped audio metadata, one answer per trial, manifest rejection, export). Browser (installed Chrome at 390x740 with touch emulation): import of dummy audio through the admin page, listener key, consent, headphone check, 3 practice and 2 test trials, completion, export: pass. **A real phone has not been tried.**
+
 ## Manual device checklist (needs real devices and HTTPS)
 | Check | Android Chrome | iOS Safari | Desktop Chrome | Desktop Firefox |
 |---|---|---|---|---|

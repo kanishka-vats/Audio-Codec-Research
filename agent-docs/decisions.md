@@ -12,4 +12,8 @@
 - **The browser receives the whole sentence list** but shows one at a time, so recording continues without a network.
 - **Client code avoids ES2024 helpers** (`Promise.withResolvers`, `Map.groupBy`), missing on older iOS Safari.
 - **Room tone and mic check** are not rejected for being quiet.
+- **Play limit is enforced in the browser** (kept in `localStorage`); the server only checks that the reported count is 1 or 2. A determined listener could bypass it.
+- **Reaction time** runs from the end of the first play to the first tap; answers are disabled until then.
+- **Listeners are asked the same background questions as speakers**, including microphone, as the brief says.
+- **Progress counts exclude practice trials.**
 - **Zip is streamed and uncompressed** (`fflate`): WAV barely compresses and only one clip is in memory at a time.

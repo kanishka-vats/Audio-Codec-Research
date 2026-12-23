@@ -35,4 +35,8 @@ sequenceDiagram
   S-->>B: ok
   B->>B: delete from IndexedDB
 ```
+## Listening
+`GET /api/l/trial` returns only: trial id, practice flag, number, total, the two words in screen order and a 5-minute audio URL. `POST /api/l/answer` accepts only the first unanswered trial. Left/right is an HMAC of session and trial id, so it is random per listener and unchanged by a reload. Condition, correct answer and source never leave the server except through admin exports.
+
+## Upload retries
 Failures retry with backoff (1 s to 30 s) and when the browser comes back online. A session completes only when the server has every assigned item plus `ROOM_TONE`.

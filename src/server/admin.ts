@@ -7,6 +7,7 @@ import { clientIp, fail, jsonBody, loadConsent, type Deps, type Env } from './co
 import { adminDataRoutes } from './admin-data.ts';
 import type { KeyRow } from './db.ts';
 import { audit, keyStatus, rootKeyId, sessionFlags } from './domain.ts';
+import { adminListeningRoutes } from './listening.ts';
 
 async function listKeys({ db, config }: Deps): Promise<AdminKey[]> {
   const [keys, sessions, recordings, stimuli, trials, responses] = await Promise.all([
@@ -15,6 +16,7 @@ async function listKeys({ db, config }: Deps): Promise<AdminKey[]> {
   ]);
   const sessionByKey = new Map(sessions.map((s) => [s.key_id, s]));
   const recordingsBySession = Map.groupBy(recordings, (r) => r.session_id);
+  const practice = new Set(trials.filter((t) => t.is_practice).map((t) => t.id));
   return keys
     .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.label.localeCompare(b.label))
     .map((key) => {
@@ -23,10 +25,10 @@ async function listKeys({ db, config }: Deps): Promise<AdminKey[]> {
       const speaker = key.role === 'speaker';
       const total = speaker
         ? (key.items_subset?.length ?? stimuli.filter((s) => s.list === key.list && s.order_no === key.order_no).length)
-        : trials.filter((t) => t.block_id === key.block_id).length;
+        : trials.filter((t) => t.block_id === key.block_id && !t.is_practice).length;
       const done = speaker
         ? clips.filter((r) => r.item !== ROOM_TONE).length
-        : responses.filter((r) => r.session_id === session?.id).length;
+        : responses.filter((r) => r.session_id === session?.id && !practice.has(r.trial_id)).length;
       return {
         id: key.id, key: formatKey(key.key), link: `${config.publicBaseUrl}/k#${formatKey(key.key)}`,
         role: key.role, label: key.label, list: key.list, order: key.order_no, blockId: key.block_id,
@@ -192,5 +194,6 @@ export function adminRoutes(deps: Deps) {
   });
 
   app.route('/', adminDataRoutes(deps));
+  app.route('/', adminListeningRoutes(deps));
   return app;
 }

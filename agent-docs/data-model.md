@@ -18,5 +18,13 @@ SQL: `supabase/migrations/0001_init.sql`. Every table has a uuid `id` and RLS en
 ## Storage (private bucket `audio`)
 `recordings/{list}/{session_id}/{position:02d}_{item}.wav`, room tone is `00_ROOM_TONE.wav`.
 
+## Listening manifest
+CSV columns, in order: `block_id, trial_no, audio_file, option_plain, option_aspirated, correct_class, is_practice, is_catch, condition, source_speaker_key_id, source_item`. Upload it with the WAV files it names.
+- `trial_no` is unique within a block; each block has exactly 3 practice trials (shown first) and at least one test trial.
+- `correct_class`: `plain` or `aspirated`. `is_practice`, `is_catch`: `true`/`false`/`1`/`0`.
+- `source_speaker_key_id`: `speaker_key_id` from the clip CSV (re-record key ids are mapped to the original), or empty for audio that is nobody's recording.
+
+Audio is rewritten with only `fmt` and `data` chunks (samples untouched) to `listening/{random uuid}.wav`. Re-importing a block replaces its trials if no listener has started it; old audio files stay in storage.
+
 ## Stimulus import
 Admin > Stimuli reads `../data/reading_orders.csv`. It rejects the whole file unless: header matches; all 8 (list, order) groups exist; positions are 1..N; no duplicate item; each `a` has its `b`; all orders of a list hold the same items; every sentence is the carrier sentence with its word. It also refuses if a reading order that has a session would change.

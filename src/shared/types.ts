@@ -131,6 +131,28 @@ export interface Overview {
   sessionsProcessingOn: number;
 }
 
+export interface ListeningBlock {
+  blockId: string;
+  practice: number;
+  trials: number;
+  catches: number;
+  listeners: number;
+}
+
+/** Everything a listener is told about a trial. */
+export type ListeningStep =
+  | { done: true; completionCode: string }
+  | {
+      done: false;
+      trialId: string;
+      practice: boolean;
+      number: number;
+      total: number;
+      left: string;
+      right: string;
+      audioUrl: string;
+    };
+
 export interface ParticipantState {
   role: Role;
   consent: ConsentInfo | null;
