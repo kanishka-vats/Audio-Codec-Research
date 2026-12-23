@@ -1,4 +1,5 @@
 import type { AdminKey, ListeningBlock } from '../shared/types.ts';
+import { inviteEditor, openInvites } from './admin-invite.ts';
 import { api } from './api.ts';
 import { act, flash, row, select, table } from './admin-ui.ts';
 import { h } from './dom.ts';
@@ -42,8 +43,9 @@ export async function listeningPage(): Promise<Node[]> {
   const keyForm = h('form', {
     className: 'row',
     onsubmit: submit(async (data) => {
-      await api('/api/admin/keys', { role: 'listener', ...Object.fromEntries(data) });
-      return 'Listener key created. Copy it from the Keys page.';
+      const { ids } = await api<{ ids: string[] }>('/api/admin/keys', { role: 'listener', ...Object.fromEntries(data) });
+      openInvites.add(ids[0]);
+      return 'Listener key created';
     }),
   },
     h('label', {}, 'Block', select('blockId', blocks.map((b) => b.blockId))),
@@ -59,6 +61,7 @@ export async function listeningPage(): Promise<Node[]> {
     h('h2', {}, 'Blocks'),
     table(['Block', 'Practice', 'Trials', 'Catch', 'Listener keys'], blocks.map((b) => row([b.blockId, b.practice, b.trials, b.catches, b.listeners]))),
     ...(blocks.length ? [h('h2', {}, 'New listener'), keyForm] : []),
+    ...keys.filter((k) => k.role === 'listener' && k.status === 'not started' && openInvites.has(k.id)).map(inviteEditor),
     h('p', {}, h('a', { href: '/api/admin/export/responses.csv', download: '' }, 'Export responses (CSV)')),
   ];
 }

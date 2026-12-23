@@ -81,6 +81,8 @@ export interface AdminKey {
   done: number;
   total: number;
   lastActivity: string | null;
+  /** Seen in the last few minutes and not finished or revoked. */
+  activeNow: boolean;
   flags: string[];
   sessionId: string | null;
 }

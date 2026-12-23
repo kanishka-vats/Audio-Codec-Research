@@ -20,6 +20,8 @@ Cookies (`adm`, `pt`) are httpOnly, Secure, SameSite=Strict, HMAC-signed with `S
 
 Participant links are `/k#KEY`. The fragment is not sent to the server; the page posts it to `/api/p/login` and removes it from the address bar.
 
+Each successful participant login writes a `participant_login` row (target: key id) to `admin_audit_log`. The keys list takes the later of that and `sessions.last_seen_at` for "Last activity" / "Active now". It is pull-only: serverless instances hold no connection to the admin page.
+
 ## Upload flow
 ```mermaid
 sequenceDiagram

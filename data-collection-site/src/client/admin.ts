@@ -1,5 +1,6 @@
 import { LISTS, type AdminKey, type AdminSessionDetail } from '../shared/types.ts';
 import type { Stimulus } from '../shared/stimuli.ts';
+import { inviteEditor, openInvites } from './admin-invite.ts';
 import { listeningPage } from './admin-listening.ts';
 import { overviewPage, sessionPage, sessionsPage } from './admin-sessions.ts';
 import { act, flash, select, table, when, type Page } from './admin-ui.ts';
@@ -26,6 +27,7 @@ function createKeyForm(): HTMLFormElement {
       const data = new FormData(event.target as HTMLFormElement);
       void act(async () => {
         const { ids } = await api<{ ids: string[] }>('/api/admin/keys', { role: 'speaker', ...Object.fromEntries(data), count: Number(data.get('count')) });
+        if (ids.length === 1) openInvites.add(ids[0]);
         await route();
         return `Created ${ids.length} key(s)`;
       });
@@ -52,9 +54,10 @@ async function rerecordPanel(key: AdminKey, panel: HTMLElement) {
     h('div', { className: 'items' }, ...rows.map((s, i) => h('label', {}, boxes[i], ` ${s.position}. ${s.item} ${s.word}`))),
     h('button', {
       onclick: () => void act(async () => {
-        const { link } = await api<{ link: string }>(`/api/admin/keys/${key.id}/rerecord`, { items: boxes.filter((b) => b.checked).map((b) => b.value) });
+        const { id } = await api<{ id: string }>(`/api/admin/keys/${key.id}/rerecord`, { items: boxes.filter((b) => b.checked).map((b) => b.value) });
+        openInvites.add(id);
         await route();
-        return `Re-record key created: ${link}`;
+        return 'Re-record key created';
       }),
     }, 'Create re-record key'),
   );
@@ -69,6 +72,14 @@ async function keysPage(): Promise<Node[]> {
   });
   const rows = keys.flatMap((key) => {
     const panel = h('td', { colSpan: 9 });
+    // A revoked or used key cannot start anything, so there is nothing to invite to.
+    const usable = key.status !== 'revoked' && key.status !== 'completed';
+    const invite = h('td', { colSpan: 9 }, usable && openInvites.has(key.id) && inviteEditor(key));
+    const toggleInvite = () => {
+      if (openInvites.delete(key.id)) return invite.replaceChildren();
+      openInvites.add(key.id);
+      invite.replaceChildren(inviteEditor(key));
+    };
     const row = h('tr', {},
       h('td', {}, h('input', { value: key.label, 'aria-label': 'Label', onchange: (e: Event) => void patch(key, { label: (e.target as HTMLInputElement).value }) }),
         key.sessionId && h('a', { href: `#session/${key.sessionId}` }, ' session')),
@@ -76,15 +87,16 @@ async function keysPage(): Promise<Node[]> {
       h('td', {}, key.role === 'speaker' ? `${key.list} · order ${key.order}` : `block ${key.blockId}`),
       h('td', { className: `status-${key.status.replace(' ', '-')}` }, key.status),
       h('td', {}, `${key.done}/${key.total}`),
-      h('td', {}, when(key.lastActivity)),
+      h('td', {}, key.activeNow && h('strong', { className: 'active-now' }, 'Active now '), when(key.lastActivity)),
       h('td', {}, key.flags.join(', ')),
       h('td', {}, h('input', { value: key.notes, 'aria-label': 'Notes', onchange: (e: Event) => void patch(key, { notes: (e.target as HTMLInputElement).value }) })),
       h('td', {},
+        usable && h('button', { className: 'small', onclick: toggleInvite }, 'Invite message…'),
         h('button', { className: 'small', onclick: () => void patch(key, { revoked: key.status !== 'revoked' }) }, key.status === 'revoked' ? 'Un-revoke' : 'Revoke'),
         key.role === 'speaker' && h('button', { className: 'small', onclick: () => void act(() => rerecordPanel(key, panel)) }, 'Re-record…'),
       ),
     );
-    return [row, h('tr', {}, panel)];
+    return [row, h('tr', {}, invite), h('tr', {}, panel)];
   });
   return [createKeyForm(), table(['Label', 'Key', 'Assignment', 'Status', 'Progress', 'Last activity', 'Flags', 'Notes', ''], rows)];
 }

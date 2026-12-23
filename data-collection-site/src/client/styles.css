@@ -38,6 +38,10 @@ td:empty { border: 0; padding: 0; }
 .scroll { overflow-x: auto; }
 nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 nav.top { justify-content: flex-end; }
+.invite { max-width: 40rem; margin-top: 1rem; }
+.invite textarea { display: block; width: 100%; box-sizing: border-box; margin: .5rem 0; padding: .6rem; font: inherit; }
+.active-now { color: #14532d; }
+.notice { background: #dcfce7; border-left: 4px solid #14532d; padding: .5rem .75rem; }
 .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: flex-end; }
 .row label { display: flex; flex-direction: column; }
 .row > button { width: auto; margin: 0; }

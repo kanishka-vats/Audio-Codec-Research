@@ -46,6 +46,25 @@ describe('authorization', () => {
     expect([...stored.keys()].every((p) => p.includes(a.sessionId))).toBe(true);
   });
 
+  test('a login before consent shows the key as active; refused and old ones do not', async () => {
+    const { request, keys, adminCookie, db } = await setup();
+    const listed = async (id: string) => (await request('/api/admin/keys', adminCookie)).json.find((k: { id: string }) => k.id === id);
+    expect(await listed(keys[0].id)).toMatchObject({ activeNow: false, lastActivity: null });
+
+    expect((await request('/api/p/login', '', { key: keys[0].key })).status).toBe(200);
+    expect(await listed(keys[0].id)).toMatchObject({ status: 'not started', activeNow: true });
+    expect((await listed(keys[1].id)).activeNow).toBe(false);
+
+    await db.update('admin_audit_log', { target: keys[0].id }, { created_at: new Date(Date.now() - 6 * 60_000).toISOString() });
+    const later = await listed(keys[0].id);
+    expect(later.activeNow).toBe(false);
+    expect(later.lastActivity).not.toBeNull();
+
+    await request(`/api/admin/keys/${keys[1].id}`, adminCookie, { revoked: true }, 'PATCH');
+    expect((await request('/api/p/login', '', { key: keys[1].key })).status).toBe(403);
+    expect(await listed(keys[1].id)).toMatchObject({ activeNow: false, lastActivity: null });
+  });
+
   test('revoked and completed keys cannot be used', async () => {
     const { request, join, upload, keys, adminCookie } = await setup();
     const a = await join(keys[0].key);

@@ -20,4 +20,6 @@
 - **Listening audio uploads one file per request** (Vercel caps request bodies at 4.5 MB). A rejected manifest leaves those files in storage.
 - **Rate limits are per server instance.** On serverless there can be several, so the real limit can be higher than 5 per minute.
 - **Admin password on the deployed site:** the researcher chose to keep the initial one.
+- **Login awareness is an indicator, not an alert.** A webhook would need another secret and delivery handling on serverless, for a study run among friends. Login rows grow with each login (bounded per instance by the 20/min/IP limit) and the keys page reads them all.
+- **Invite messages use only the label as the name.** Notes are private to the researcher.
 - **Zip is streamed and uncompressed** (`fflate`): WAV barely compresses and only one clip is in memory at a time.

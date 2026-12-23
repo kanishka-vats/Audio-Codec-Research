@@ -9,11 +9,18 @@ import type { KeyRow } from './db.ts';
 import { audit, keyStatus, rootKeyId, sessionFlags } from './domain.ts';
 import { adminListeningRoutes } from './listening.ts';
 
+/** A session is under 5 minutes, so anything seen within that window may still be going on. */
+const ACTIVE_MS = 5 * 60_000;
+
 async function listKeys({ db, config }: Deps): Promise<AdminKey[]> {
-  const [keys, sessions, recordings, stimuli, trials, responses] = await Promise.all([
+  const [keys, sessions, recordings, stimuli, trials, responses, logins] = await Promise.all([
     db.select('participant_keys'), db.select('sessions'), db.select('recordings'),
     db.select('stimuli'), db.select('listening_trials'), db.select('listening_responses'),
+    db.select('admin_audit_log', { action: 'participant_login' }),
   ]);
+  const lastLogin = new Map<string, number>();
+  for (const l of logins) lastLogin.set(l.target, Math.max(Date.parse(l.created_at), lastLogin.get(l.target) ?? 0));
+  const activeSince = Date.now() - ACTIVE_MS;
   const sessionByKey = new Map(sessions.map((s) => [s.key_id, s]));
   const recordingsBySession = Map.groupBy(recordings, (r) => r.session_id);
   const practice = new Set(trials.filter((t) => t.is_practice).map((t) => t.id));
@@ -29,12 +36,15 @@ async function listKeys({ db, config }: Deps): Promise<AdminKey[]> {
       const done = speaker
         ? clips.filter((r) => r.item !== ROOM_TONE).length
         : responses.filter((r) => r.session_id === session?.id && !practice.has(r.trial_id)).length;
+      const status = keyStatus(key, session);
+      const seen = Math.max(lastLogin.get(key.id) ?? 0, session ? Date.parse(session.last_seen_at) : 0);
       return {
         id: key.id, key: formatKey(key.key), link: `${config.publicBaseUrl}/k#${formatKey(key.key)}`,
         role: key.role, label: key.label, list: key.list, order: key.order_no, blockId: key.block_id,
         parentKeyId: key.parent_key_id, items: key.items_subset, notes: key.notes,
-        status: keyStatus(key, session), done, total,
-        lastActivity: session?.last_seen_at ?? null,
+        status, done, total,
+        lastActivity: seen ? new Date(seen).toISOString() : null,
+        activeNow: seen > activeSince && status !== 'completed' && status !== 'revoked',
         flags: session ? sessionFlags(session, clips) : [],
         sessionId: session?.id ?? null,
       };

@@ -9,6 +9,7 @@ import { parseWav, samples16 } from '../shared/wav.ts';
 import { endSession, rateLimiter, sessionSubject, startSession } from './auth.ts';
 import { clientIp, fail, jsonBody, loadConsent, type Deps, type Env } from './context.ts';
 import { ConflictError, type KeyRow, type SessionRow } from './db.ts';
+import { audit } from './domain.ts';
 
 export async function participantKey(c: Context, deps: Deps): Promise<KeyRow> {
   const id = sessionSubject(c, deps.config.sessionSecret, 'participant');
@@ -76,9 +77,11 @@ export function participantRoutes(deps: Deps) {
     const value = normalizeKey(String(body.key ?? ''));
     const [key] = value.length === KEY_LENGTH ? await db.select('participant_keys', { key: value }) : [];
     if (!key) fail(401, 'That key was not recognised');
-    if (key.revoked_at) fail(403, 'This key has been revoked');
+    if (key.revoked_at) fail(403, 'This key has been revoked. Please ask the researcher for a new one.');
     const [session] = await db.select('sessions', { key_id: key.id });
     if (session?.completed_at) fail(409, `This key has already been used. Completion code: ${session.completion_code}`);
+    // The only trace of someone who opened their link but has not consented yet.
+    await audit(db, 'participant_login', key.id);
     startSession(c, config.sessionSecret, 'participant', key.id);
     return c.json({ role: key.role });
   });

@@ -1,6 +1,6 @@
 import type { ParticipantState } from '../shared/types.ts';
 import { api, ApiError } from './api.ts';
-import { h, show } from './dom.ts';
+import { announce, h, show } from './dom.ts';
 import { runListener } from './listener.ts';
 import { runSpeaker } from './speaker.ts';
 
@@ -22,7 +22,7 @@ function landing(message = '') {
         error.textContent = '';
         try {
           await api('/api/p/login', { key: input.value });
-          await start();
+          await start(true);
         } catch (e) {
           error.textContent = (e as Error).message;
         }
@@ -31,8 +31,19 @@ function landing(message = '') {
   );
 }
 
-async function start() {
+function confirmLogin({ role, session }: ParticipantState) {
+  if (session?.completionCode) return;
+  if (session)
+    return announce('✓ Your key is accepted. Welcome back: continue where you stopped.', 'आपकी कुंजी सही है। जहाँ रुके थे, वहीं से जारी रखें।');
+  announce(
+    `✓ Your key is accepted. Next you will read the consent form; ${role === 'speaker' ? 'nothing is recorded before you agree' : 'the test starts only after you agree'}.`,
+    'आपकी कुंजी सही है। आगे सहमति पत्र पढ़ें।',
+  );
+}
+
+async function start(justLoggedIn = false) {
   const state = await api<ParticipantState>('/api/p/state');
+  if (justLoggedIn) confirmLogin(state);
   await (state.role === 'speaker' ? runSpeaker(state) : runListener(state));
 }
 
@@ -42,7 +53,7 @@ async function boot() {
   if (location.pathname === '/k' || key) history.replaceState(null, '', '/');
   try {
     if (key) await api('/api/p/login', { key });
-    await start();
+    await start(!!key);
   } catch (error) {
     landing(error instanceof ApiError && error.status === 401 && !key ? '' : (error as Error).message);
   }

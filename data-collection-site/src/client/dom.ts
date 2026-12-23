@@ -16,7 +16,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
+let notice: Node | null = null;
+
+/** Puts a one-off status message above the next screen shown. */
+export function announce(...lines: string[]) {
+  notice = h('div', { className: 'notice', role: 'status' }, ...lines.map((line) => h('p', {}, line)));
+}
+
 export function show(...nodes: Node[]) {
+  if (notice) nodes.unshift(notice);
+  notice = null;
   document.querySelector('#app')!.replaceChildren(...nodes);
   window.scrollTo(0, 0);
 }
