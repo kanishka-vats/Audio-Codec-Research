@@ -1,0 +1,20 @@
+{
+  "name": "speech-collection-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/server/index.ts",
+    "dev": "bun --watch run src/server/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.5"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}

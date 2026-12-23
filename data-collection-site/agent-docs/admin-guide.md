@@ -1,0 +1,36 @@
+# Admin guide
+
+Sign in at `/admin`.
+
+## First time
+Stimuli > **Import from data/reading_orders.csv**.
+
+## Speaker keys
+On **Keys**: choose list, leave order on "next in rotation" (or pick one), set how many and a label (only you see it), then create.
+- **Copy link** and send it to the friend. **Copy key** if they prefer to type it.
+- A key resumes an unfinished session on any device. It cannot be used again once completed.
+- **Revoke** stops a key at once; **Un-revoke** restores it.
+- Label and notes save when you leave the field.
+
+## Monitoring
+The table shows status, progress, last activity and warnings ("processing on", "not 48 kHz", "resampled by browser", flagged clips).
+
+"Resampled by browser" means the microphone runs at another rate (often 44.1 kHz) than the recording. Ask the speaker to try another device if this matters for analysis.
+
+## Reviewing
+**Sessions** lists everyone; open one for consent answers, background and each clip with waveform, player, duration, peak, flags and take count. Set a clip to ok / flagged / rejected and add a note. Audio links last 5 minutes: reload the page if a player stops working.
+
+## Exporting (Overview page)
+- **Clip metadata CSV**: one official clip per person and sentence: the newest take that is not rejected, across the original and re-record sessions.
+- **Sessions CSV**: consent with timestamps, background, browser settings.
+- **Audio zip**: all completed sessions, including superseded takes; its `clips.csv` says which are official. A single session's zip is on its page.
+- If a large zip fails: `bun run scripts/download_all.ts clips.csv downloads` (skips files already downloaded). It fetches the clips listed in the CSV.
+
+## Listening test
+1. **Listening** > Import: choose the manifest CSV and all its WAV files (format in [data-model](data-model.md)). One upload is limited to 128 MB: import large studies block by block. Convert every condition to the same sample rate and bit depth, or file format could give the condition away; the import warns if they differ.
+2. **New listener**: pick the block, and if this friend also recorded, pick who they are. The site refuses a block containing their own voice.
+3. Copy the link from **Keys**.
+4. **Export responses (CSV)** includes condition and correct answer. Keep it away from listeners.
+
+## Re-recording
+**Re-record…** on a speaker key (flagged and rejected clips are already ticked), adjust the ticks, create. Send the new link. The speaker gives consent again, does the mic check and room sound, then reads only those sentences.

@@ -1,0 +1,47 @@
+import type { ParticipantState } from '../shared/types.ts';
+import { api, ApiError } from './api.ts';
+import { h, show } from './dom.ts';
+import { runListener } from './listener.ts';
+import { runSpeaker } from './speaker.ts';
+
+function landing(message = '') {
+  const input = h('input', { name: 'key', required: true, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'XXXX-XXXX-XX' });
+  const error = h('p', { className: 'error', role: 'alert' }, message);
+  show(
+    h('h1', {}, 'Hindi speech study'),
+    h('p', {}, 'Enter the key the researcher sent you. / अपनी कुंजी लिखें।'),
+    h('form', {
+      onsubmit: async (event: Event) => {
+        event.preventDefault();
+        error.textContent = '';
+        try {
+          await api('/api/p/login', { key: input.value });
+          await start();
+        } catch (e) {
+          error.textContent = (e as Error).message;
+        }
+      },
+    }, input, error, h('button', { type: 'submit', className: 'primary' }, 'Continue')),
+  );
+}
+
+async function start() {
+  const state = await api<ParticipantState>('/api/p/state');
+  await (state.role === 'speaker' ? runSpeaker(state) : runListener(state));
+}
+
+async function boot() {
+  const key = location.hash.slice(1);
+  // The key travels in the fragment (never sent to the server in a URL) and is removed at once.
+  if (location.pathname !== '/' || key) history.replaceState(null, '', '/');
+  try {
+    if (key) await api('/api/p/login', { key });
+    await start();
+  } catch (error) {
+    landing(error instanceof ApiError && error.status === 401 && !key ? '' : (error as Error).message);
+  }
+}
+
+// Opening another participant link in the same tab only changes the fragment.
+addEventListener('hashchange', () => location.reload());
+void boot();
