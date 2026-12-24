@@ -1,6 +1,6 @@
 # Admin guide
 
-Sign in at `/admin`.
+Sign in at `/admin` (or **Researcher sign in** on the key page). Each tab says what it is for; underlined text with ⓘ, and yellow warning chips, open a short explanation when tapped.
 
 ## First time
 Stimuli > **Import from data/reading_orders.csv**.
@@ -23,12 +23,12 @@ The table shows status, progress, last activity and warnings ("processing on", "
 "Resampled by browser" means the microphone runs at another rate (often 44.1 kHz) than the recording. Ask the speaker to try another device if this matters for analysis.
 
 ## Reviewing
-**Sessions** lists everyone; open one for consent answers, background and each clip with waveform, player, duration, peak, flags and take count. Set a clip to ok / flagged / rejected and add a note. Audio links last 5 minutes: reload the page if a player stops working.
+**Sessions** lists everyone; click **Review <name> →** to open one for consent answers, background and each clip with waveform, player, duration, peak, flags and take count. Set a clip to ok / flagged / rejected and add a note. Audio links last 5 minutes: reload the page if a player stops working.
 
 ## Exporting (Overview page)
-- **Clip metadata CSV**: one official clip per person and sentence: the newest take that is not rejected, across the original and re-record sessions.
-- **Sessions CSV**: consent with timestamps, background, browser settings.
-- **Audio zip**: all completed sessions, including superseded takes; its `clips.csv` says which are official. A single session's zip is on its page.
+- **Export clip details (CSV)**: one official clip per person and sentence: the newest take that is not rejected, across the original and re-record sessions.
+- **Export consent, background and devices (CSV)**: consent with timestamps, background, browser settings.
+- **Download all completed audio (ZIP)**: all completed sessions, including superseded takes; its `clips.csv` says which are official. A single session's ZIP is on its page.
 - If a large zip fails: `bun run scripts/download_all.ts clips.csv downloads` (skips files already downloaded). It fetches the clips listed in the CSV.
 
 ## Listening test
@@ -38,4 +38,4 @@ The table shows status, progress, last activity and warnings ("processing on", "
 4. **Export responses (CSV)** includes condition and correct answer. Keep it away from listeners.
 
 ## Re-recording
-**Re-record…** on a speaker key (flagged and rejected clips are already ticked), adjust the ticks, create. Send the new invite message. The speaker gives consent again, does the mic check and room sound, then reads only those sentences.
+**Re-record…** on a speaker key (flagged and rejected clips are already ticked), adjust the ticks, click **Create re-record link**. Send the new invite message. The speaker gives consent again, does the mic check and room sound, then reads only those sentences.

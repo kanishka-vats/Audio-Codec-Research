@@ -1,6 +1,7 @@
 import { BACKGROUND_FIELDS, CONSENT_ITEMS, LISTENER_CONSENT_ITEMS, type ConsentInfo, type Role } from '../shared/types.ts';
 import { api } from './api.ts';
-import { h, show } from './dom.ts';
+import { h } from './dom.ts';
+import { screen } from './ui.ts';
 
 /** Headings, bullet lists, paragraphs and **bold**: enough for a consent form. Text is never parsed as HTML. */
 function markdown(text: string): HTMLElement {
@@ -30,11 +31,11 @@ function markdown(text: string): HTMLElement {
 }
 
 /** Runs a form submission, showing any server error next to the button. */
-function form(title: string, submitLabel: string, content: Node[], submit: (data: FormData) => Promise<void>) {
+function form(title: string, intro: string, submitLabel: string, content: Node[], submit: (data: FormData) => Promise<void>) {
   const error = h('p', { className: 'error', role: 'alert' });
   const button = h('button', { type: 'submit', className: 'primary' }, submitLabel);
-  show(
-    h('h1', {}, title),
+  screen(title, 'rose',
+    h('p', { className: 'subtitle' }, intro),
     h('form', {
       onsubmit: async (event: Event) => {
         event.preventDefault();
@@ -53,12 +54,12 @@ function form(title: string, submitLabel: string, content: Node[], submit: (data
 
 export function consentScreen(role: Role, consent: ConsentInfo | null): Promise<void> {
   if (!consent) {
-    show(h('h1', {}, 'Not ready yet'), h('p', {}, 'The consent form has not been set up. Please tell the researcher.'));
+    screen('Not ready yet', 'yellow', h('p', {}, 'The consent form has not been set up. Please tell the researcher.'));
     return new Promise(() => {});
   }
   const items = role === 'speaker' ? CONSENT_ITEMS : LISTENER_CONSENT_ITEMS;
   return new Promise((resolve) => {
-    form('Consent / सहमति', 'I agree, continue', [
+    form('Consent / सहमति', 'Please read, then tick the boxes. Boxes marked optional can stay empty.', 'I agree, continue', [
       markdown(consent.text),
       ...items.map((item) =>
         h('label', { className: 'check' }, h('input', { type: 'checkbox', name: item.id, required: item.required }), h('span', {}, item.label)),
@@ -72,7 +73,7 @@ export function consentScreen(role: Role, consent: ConsentInfo | null): Promise<
 
 export function aboutScreen(): Promise<void> {
   return new Promise((resolve) => {
-    form('About you', 'Continue', BACKGROUND_FIELDS.map((field) =>
+    form('About you', 'Under 30 seconds. This helps explain differences in pronunciation.', 'Continue', BACKGROUND_FIELDS.map((field) =>
       h('label', { className: 'field' }, field.label,
         field.options
           ? h('select', { name: field.id, required: field.required },

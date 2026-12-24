@@ -2,10 +2,11 @@ import { measure, takeFlags, TAKE_MESSAGES, type TakeFlag } from '../shared/audi
 import { MAX_TAKE_MS, ROOM_TONE, ROOM_TONE_MS, processingOn, type ParticipantState, type Sentence } from '../shared/types.ts';
 import { encodeWav } from '../shared/wav.ts';
 import { api, ApiError } from './api.ts';
-import { h, show } from './dom.ts';
+import { h } from './dom.ts';
 import { aboutScreen, consentScreen } from './forms.ts';
 import { UploadQueue } from './queue.ts';
 import { Recorder } from './recorder.ts';
+import { screen, tip } from './ui.ts';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -115,8 +116,7 @@ function micError(error: unknown): string {
 
 function welcome(): Promise<void> {
   return new Promise((resolve) => {
-    show(
-      h('h1', {}, 'Welcome / स्वागत है'),
+    screen('Welcome / स्वागत है', 'sky',
       h('p', {}, 'You will read short Hindi sentences aloud, one at a time. It takes about 4 minutes. Please use a quiet room.'),
       h('p', { lang: 'hi' }, 'आप हिंदी के छोटे वाक्य एक-एक करके ज़ोर से पढ़ेंगे। लगभग 4 मिनट लगेंगे। कृपया किसी शांत कमरे में बैठें।'),
       h('button', { className: 'primary', onclick: () => resolve() }, 'Start / शुरू करें'),
@@ -138,14 +138,15 @@ function settingsReport(recorder: Recorder): HTMLElement {
     processingOn(s) && h('p', { className: 'warning' },
       'Warning: your browser would not turn off all audio processing. You can continue, but please try another browser or device if you can.'),
     recorder.sampleRate !== 48000 && h('p', { className: 'warning' }, `This device records at ${recorder.sampleRate} Hz, not 48000 Hz. You can continue.`),
-    h('table', {}, ...rows.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))),
+    h('table', {}, ...rows.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', { className: 'mono' }, v)))),
+    tip('What are these?', 'Settings your browser applied. The first three should be "off" or "not reported": they change the sound. 48000 Hz is the preferred recording rate.'),
   );
 }
 
 function micCheck(studio: Studio): Promise<void> {
   return new Promise((resolve) => {
     const status = h('p', { className: 'status', role: 'status' });
-    const result = h('div');
+    const result = h('div', { className: 'stack' });
     const button = h('button', { className: 'primary' }, '● Record 3 seconds');
     button.onclick = async () => {
       button.disabled = true;
@@ -169,8 +170,7 @@ function micCheck(studio: Studio): Promise<void> {
       }
       button.disabled = false;
     };
-    show(
-      h('h1', {}, 'Microphone check'),
+    screen('Microphone check', 'yellow',
       h('p', {}, 'Allow the microphone, then say ', h('span', { lang: 'hi', className: 'hindi' }, 'नमस्ते'), '.'),
       studio.meterBox, button, status, result,
     );
@@ -199,7 +199,8 @@ function roomTone(studio: Studio): Promise<void> {
         button.disabled = false;
       }
     };
-    show(h('h1', {}, 'Room sound'), h('p', {}, 'Please stay silent for 5 seconds. / 5 सेकंड तक चुप रहें।'), studio.meterBox, button, status);
+    screen('Room sound', 'yellow', h('p', {}, 'Please stay silent for 5 seconds. / 5 सेकंड तक चुप रहें।'),
+      h('p', { className: 'subtitle' }, 'This captures the background noise of your room.'), studio.meterBox, button, status);
   });
 }
 
@@ -293,13 +294,14 @@ function readSentence(studio: Studio, sessionId: string, sentence: Sentence, ind
     }
 
     render();
-    show(
+    screen('Read aloud', 'coral',
       h('p', { className: 'counter' }, `Sentence ${index} of ${total}`),
       h('progress', { max: total, value: index - 1 }),
       h('p', { className: 'sentence', lang: 'hi' }, sentence.sentence),
       h('p', { className: 'hint' }, 'Read naturally, at your normal speed. Don\'t over-pronounce.'),
       studio.meterBox,
       h('div', { className: 'controls' }, record, stop, play, redo, next),
+      h('p', { className: 'hint' }, 'Record → read → Stop → Next. Play lets you listen; Redo records it again.'),
       status,
       studio.uploadStatus,
     );
@@ -307,8 +309,7 @@ function readSentence(studio: Studio, sessionId: string, sentence: Sentence, ind
 }
 
 function doneScreen(code: string) {
-  show(
-    h('h1', {}, 'Thank you! / धन्यवाद!'),
+  screen('Thank you! / धन्यवाद!', 'mint',
     h('p', {}, 'Your recordings are saved. You can close this page.'),
     h('p', {}, 'Completion code:'),
     h('p', { className: 'code' }, code),
@@ -318,7 +319,7 @@ function doneScreen(code: string) {
 /** Waits for every queued clip to reach the server, then completes the session. */
 async function finish(studio: Studio) {
   const note = h('p', {}, 'Please keep this page open while your recordings upload.');
-  show(h('h1', {}, 'Uploading…'), note, studio.uploadStatus);
+  screen('Uploading…', 'sky', note, studio.uploadStatus);
   for (;;) {
     while (studio.queue.items.size) await sleep(300);
     try {

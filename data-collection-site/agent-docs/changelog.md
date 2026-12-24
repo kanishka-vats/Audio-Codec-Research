@@ -9,3 +9,6 @@
 - Pilot test page (`/pilot`) linked from the navbar.
 - Copyable invite message for speaker, re-record and listener keys.
 - Participants see a confirmation when their key is accepted; the admin sees "Active now".
+
+## 2026-12-24
+- New look for all screens, with page descriptions, tap-to-open help, explained warnings and guidance in empty tables.

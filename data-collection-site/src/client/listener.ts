@@ -3,13 +3,13 @@ import { encodeWav } from '../shared/wav.ts';
 import { api, ApiError } from './api.ts';
 import { h, show } from './dom.ts';
 import { aboutScreen, consentScreen } from './forms.ts';
+import { panel, screen } from './ui.ts';
 
 type Trial = Extract<ListeningStep, { done: false }>;
 
 function welcome(): Promise<void> {
   return new Promise((resolve) => {
-    show(
-      h('h1', {}, 'Welcome / स्वागत है'),
+    screen('Welcome / स्वागत है', 'sky',
       h('p', {}, 'You will hear short recordings and choose which of two words you heard. It takes under 5 minutes. Please use headphones in a quiet room.'),
       h('p', { lang: 'hi' }, 'आप छोटी रिकॉर्डिंग सुनेंगे और बताएँगे कि दो में से कौन सा शब्द सुना। कृपया हेडफ़ोन लगाएँ।'),
       h('button', { className: 'primary', onclick: () => resolve() }, 'Start / शुरू करें'),
@@ -27,8 +27,7 @@ function volumeCheck(): Promise<void> {
   const sample = new Audio(URL.createObjectURL(new Blob([encodeWav(tone, rate)], { type: 'audio/wav' })));
   return new Promise((resolve) => {
     const next = h('button', { className: 'primary', disabled: true, onclick: () => resolve() }, 'I can hear it clearly →');
-    show(
-      h('h1', {}, 'Headphone check'),
+    screen('Headphone check', 'yellow',
       h('p', {}, 'Put on your headphones. Play the sample and set a comfortable volume.'),
       h('button', { onclick: () => void sample.play().then(() => { next.disabled = false; }) }, '▶ Play sample'),
       next,
@@ -96,7 +95,7 @@ async function runTrial(trial: Trial): Promise<void> {
         const result = await api<{ correct?: boolean }>('/api/l/answer', { trialId: trial.trialId, nPlays: Math.max(1, plays), ...chosen });
         if (!trial.practice) return finish();
         status.textContent = result.correct ? '✓ Correct / सही' : '✗ Not quite / गलत';
-        show(...screen, h('button', { className: 'primary', onclick: finish }, 'Next →'));
+        card.querySelector('.body')!.append(h('button', { className: 'primary', onclick: finish }, 'Next →'));
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) return finish();
         sending = false;
@@ -105,22 +104,22 @@ async function runTrial(trial: Trial): Promise<void> {
       }
     }
 
-    const screen = [
+    const card = panel(trial.practice ? 'Practice' : 'Listening test', trial.practice ? 'yellow' : 'sky',
       h('p', { className: 'counter' }, `${trial.practice ? 'Practice' : 'Trial'} ${trial.number} of ${trial.total}`),
       h('progress', { max: trial.total, value: trial.number - 1 }),
       play,
       h('p', {}, 'Which word did you hear? / आपने कौन सा शब्द सुना?'),
       h('div', { className: 'choices' }, ...choices),
+      h('p', { className: 'hint' }, `Answers unlock after the clip finishes. You can play it ${MAX_PLAYS} times.${trial.practice ? ' Practice tells you if you were right.' : ''}`),
       status,
-    ];
+    );
     render();
-    show(...screen);
+    show(card);
   });
 }
 
 function doneScreen(code: string) {
-  show(
-    h('h1', {}, 'Thank you! / धन्यवाद!'),
+  screen('Thank you! / धन्यवाद!', 'mint',
     h('p', {}, 'Your answers are saved. You can close this page.'),
     h('p', {}, 'Completion code:'),
     h('p', { className: 'code' }, code),
@@ -143,7 +142,7 @@ export async function runListener(state: ParticipantState) {
       await runTrial(step);
     } catch (error) {
       await new Promise<void>((resolve) => {
-        show(h('p', { className: 'error' }, (error as Error).message), h('button', { className: 'primary', onclick: () => resolve() }, 'Try again'));
+        screen('Something went wrong', 'coral', h('p', { className: 'error' }, (error as Error).message), h('button', { className: 'primary', onclick: () => resolve() }, 'Try again'));
       });
     }
   }
