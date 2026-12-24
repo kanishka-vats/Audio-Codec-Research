@@ -167,7 +167,7 @@ async function stimuliPage(): Promise<Node[]> {
 }
 
 function loginPage() {
-  show(panel('Admin sign in', 'rose',
+  const card = panel('Admin sign in', 'rose',
     h('p', { className: 'subtitle' }, 'For the researcher. Participants use the key page instead.'),
     h('form', {
       onsubmit: (event: Event) => {
@@ -185,7 +185,9 @@ function loginPage() {
     ),
     flash,
     h('p', {}, h('a', { href: '/' }, '← Back to the key page')),
-  ));
+  );
+  card.classList.add('narrow');
+  show(card);
 }
 
 async function route() {

@@ -39,6 +39,8 @@ p { margin: .5rem 0; }
 .yellow { background: var(--yellow); }
 .mint { background: var(--mint); }
 
+.window.narrow { max-width: 26rem; margin-inline: auto; }
+
 /* Page heading and tabs */
 h1 { font-size: 1.6rem; margin: 1rem 0 0; }
 .subtitle { color: var(--muted); margin: .15rem 0 0; }
