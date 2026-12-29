@@ -30,16 +30,9 @@ jobs:
           bun run typecheck
           bun test
 
-      # Gitignored, so it comes from a secret. Without it participants cannot start.
-      - name: Write consent form
-        env:
-          CONSENT_FORM: ${{ secrets.CONSENT_FORM }}
-        run: |
-          if [ -z "${CONSENT_FORM//[[:space:]]/}" ]; then
-            echo "::error::The CONSENT_FORM secret is empty or missing"
-            exit 1
-          fi
-          printf '%s\n' "$CONSENT_FORM" > data-collection-site/consent_form.md
+      # Without the consent text participants cannot start.
+      - name: Check consent form
+        run: grep -q '[^[:space:]]' data-collection-site/consent_form.md
 
       - name: Deploy to Vercel
         env:
