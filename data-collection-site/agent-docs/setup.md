@@ -13,11 +13,22 @@
 ## Vercel (current deployment)
 Production: https://hindi-speech-study.vercel.app (project `hindi-speech-study`, Hobby plan, region `dub1` next to the Supabase database).
 
-Deploy from the **repository root** (the project's Root Directory is `data-collection-site`, and the build copies `data/reading_orders.csv`):
+Pushing to `main` deploys through GitHub Actions (`.github/workflows/deploy.yml`), after typecheck and tests. It needs these repository secrets (Settings > Secrets and variables > Actions):
+
+| Secret | Value |
+|---|---|
+| `VERCEL_TOKEN` | a token from https://vercel.com/account/tokens |
+| `VERCEL_ORG_ID` | `orgId` in `.vercel/project.json` |
+| `VERCEL_PROJECT_ID` | `projectId` in `.vercel/project.json` |
+| `CONSENT_FORM` | the whole text of `consent_form.md` |
+
+**After editing the consent form, update the `CONSENT_FORM` secret and rerun the workflow**, or the next push brings back the old text. Do not also connect Vercel's Git integration: it would deploy without the form.
+
+To deploy by hand instead, run from the **repository root** (the project's Root Directory is `data-collection-site`, and the build copies `data/reading_orders.csv`):
 ```
 vercel deploy --prod
 ```
-- `consent_form.md` is uploaded from your computer at deploy time. **After editing it, deploy again.** A Git-triggered deployment would not have the file, so participants could not start; deploy with the CLI.
+- A CLI deploy uploads `consent_form.md` from your computer instead of using the secret.
 - Environment variables are in Vercel's project settings (`vercel env ls`): the same names as `.env`, plus `TRUST_PROXY=1`. `PUBLIC_BASE_URL` is the production URL. `SESSION_SECRET` differs from the local one.
 - Stimulus re-import on the site reads the copy taken at the last deployment.
 

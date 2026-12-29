@@ -1,0 +1,47 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Typecheck and test
+        working-directory: data-collection-site
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun test
+
+      # Gitignored, so it comes from a secret. Without it participants cannot start.
+      - name: Write consent form
+        env:
+          CONSENT_FORM: ${{ secrets.CONSENT_FORM }}
+        run: |
+          if [ -z "${CONSENT_FORM//[[:space:]]/}" ]; then
+            echo "::error::The CONSENT_FORM secret is empty or missing"
+            exit 1
+          fi
+          printf '%s\n' "$CONSENT_FORM" > data-collection-site/consent_form.md
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@69 deploy --prod --yes --token="$VERCEL_TOKEN"

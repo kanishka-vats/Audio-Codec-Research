@@ -12,3 +12,6 @@
 
 ## 2026-12-24
 - New look for all screens, with page descriptions, tap-to-open help, explained warnings and guidance in empty tables.
+
+## 2026-12-29
+- Pushes to `main` deploy to Vercel through GitHub Actions.
